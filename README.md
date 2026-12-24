@@ -1,75 +1,71 @@
 # simur
 
-A tiny TypeScript checker: table scan for HTML pages, readable in one sitting.
+simur validates INI and config files for quote trim and reports problems in a stable, sortable format.
 
-Table scan checks for HTML pages (typescript, single file, no dependencies)
-
+Quote trim checks for INI and config files (python, single file, no dependencies)
 
 ## Documentation
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about table scan
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/simur/releases) and [wiki](https://github.com/tahuq/simur/wiki)
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Quick start
 
 ```sh
-npx simur sample.html
+python -m simur sample.ini
 ```
 
 From code:
 
-```ts
-import { run } from "./index";
+```python
+from main import run
 
-process.exitCode = run(["--apply", "sample.html"]);
+code = run(["--apply", "sample.ini"])
+raise SystemExit(code)
 ```
 
 Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
 
 ## The problem
 
-Edge cases drive this project. Example one: heading levels are often skipped, which hurts navigation for screen readers. Example two: a canonical link only helps when it points to a reachable page.
+Section names may or may not be case-sensitive. That alone justifies a check. Add the fact that inline comments after a value are part of the value for some parsers.
 
 ## Setup
 
 ```sh
-npm install github:tahuq/simur
+pip install git+https://github.com/tahuq/simur
 ```
 
-Zero dependencies; requires Node 20 or newer.
+Zero dependencies; requires Python 3.10 or newer.
 
 ## Checks
 
-- Inline event handlers block a strict content security policy.
-- The lang attribute affects hyphenation and screen reader voice.
-- Relative links resolve against the base element when one is present.
-- Browsers repair broken markup differently than strict parsers.
+- There is no INI standard; every parser picks its own comment and escape rules.
+- Keys outside any section are accepted by some parsers and rejected by others.
+- Line continuation with leading whitespace is a Python configparser feature.
+- Repeated keys either override, append or raise, depending on the library.
 
 ## Command-line options
 
 | Option | Effect |
 |---|---|
+| `--first N` | check only the first N settings |
 | `--no-output` | only the exit status matters |
-| `--stop` | halt after the first failing check |
 | `--json` | emit a JSON array of findings |
-| `--first N` | check only the first N pages |
-| `--apply` | write fixes to a new file |
+| `--from-stdin` | take input on standard input |
+| `--stop` | halt after the first failing check |
 
 ## Not supported
 
-No automatic repair of broken pages; they are listed instead.
+Regional variants are recognised but not normalised.
 
 ## Common questions
 
 **Why not a full framework?**
 This is meant to be dropped into a script without adding a dependency tree.
 
-**Same input, same output?**
-Yes, byte for byte.
+**Large inputs?**
+It reads settings incrementally, so memory use stays low.
 
 **CI friendly?**
 Yes; exit status plus optional JSON.
@@ -77,19 +73,19 @@ Yes; exit status plus optional JSON.
 
 ## Reporting issues
 
-Pull requests should add a test that fails before the fix.
+Open an issue with the smallest setting that shows the problem.
 
 ## Reference
 
-Heading levels are often skipped, which hurts navigation for screen readers. A canonical link only helps when it points to a reachable page. Inline event handlers block a strict content security policy. The lang attribute affects hyphenation and screen reader voice. Relative links resolve against the base element when one is present. Browsers repair broken markup differently than strict parsers.
+Section names may or may not be case-sensitive. Inline comments after a value are part of the value for some parsers. There is no INI standard; every parser picks its own comment and escape rules. Keys outside any section are accepted by some parsers and rejected by others. Line continuation with leading whitespace is a Python configparser feature. Repeated keys either override, append or raise, depending on the library.
 
 ## Example run
 
 ```
-[FIXABLE] simur page=1 heading levels are often skipped, which hurts navigation for
-[OK] simur page=2 a canonical link only helps when it points to a reachable pa
-[FIXABLE] simur page=3 inline event handlers block a strict content security policy
-[OK] simur page=4 the lang attribute affects hyphenation and screen reader voi
+[FIXABLE] simur setting=1 section names may or may not be case-sensitive
+[OK] simur setting=2 inline comments after a value are part of the value for some
+[WARN] simur setting=3 there is no INI standard; every parser picks its own comment
+[FIXABLE] simur setting=4 keys outside any section are accepted by some parsers and re
 ```
 
 ## How it is tested
@@ -98,8 +94,8 @@ Tests run every check against small inputs and compare the result with a golden 
 
 ## Principles
 
-Everything is a command-line option. Results on stdout, errors on stderr. Stable ordering of results.
+Results on stdout, errors on stderr. Fails closed; options open it up. Everything is a command-line option.
 
 ## Releases
 
-- 0.1.0 published as a GitHub release.
+- No release yet.
